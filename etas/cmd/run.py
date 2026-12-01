@@ -139,6 +139,16 @@ def run(config_path="input/args.json", **kwargs):
     return out
 
 
+def default_args():
+    """``input/args.json`` in the working folder, or else next to the
+    package, where floatCSEP writes it when running from a conda or venv
+    environment."""
+    local = Path("input/args.json")
+    if local.exists():
+        return local
+    return Path(__file__).resolve().parents[2] / "input" / "args.json"
+
+
 def main():
     p = argparse.ArgumentParser(description="ETAS forecast for floatCSEP")
     p.add_argument("config", nargs="?", default=None,
@@ -149,7 +159,7 @@ def main():
     level = getattr(logging, a.log_level.upper(), logging.INFO)
     set_up_logger(level=level)
     logging.getLogger("etas.simulation").setLevel(max(level, logging.WARNING))
-    run(a.config or a.config_path or "input/args.json")
+    run(a.config or a.config_path or default_args())
 
 
 if __name__ == "__main__":
