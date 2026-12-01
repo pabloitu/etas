@@ -1,0 +1,29 @@
+{
+  "start_date": "2016-08-25T00:00:00",
+  "end_date": "2016-08-26T00:00:00",
+  "fn_catalog": "catalog.csv",
+  "data_path": "../store",
+  "shape_coords": "../input_data/italy_region.npy",
+  "id": "it",
+  "auxiliary_start": "2010-01-01 00:00:00",
+  "timewindow_start": "2012-01-01 00:00:00",
+  "theta_0": {
+    "log10_mu": -7.1,
+    "log10_k0": -1.49,
+    "a": 3.8,
+    "log10_c": -2.27,
+    "omega": 0.16,
+    "log10_tau": 3.06,
+    "log10_d": 0.37,
+    "gamma": 1.38,
+    "rho": 1.41
+  },
+  "mc": 3.5,
+  "delta_m": 0.1,
+  "coppersmith_multiplier": 100,
+  "earth_radius": 6378.1,
+  "n_sims": 1000,
+  "n_jobs": 1,
+  "seed": 23,
+  "prefix": "etas"
+}
