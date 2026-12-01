@@ -12,8 +12,8 @@ https://doi.org/10.1785/0220200231.
   after an inversion (forecasts), many times.
 
 Units as in `etas.inversion`: km, days, rates per km² and day.
-Random numbers come from numpy's global generator; some functions reseed
-it (see their notes).
+Random numbers come from numpy's global generator; seed it with
+``np.random.seed`` for reproducible results.
 """
 
 import datetime as dt
@@ -517,8 +517,6 @@ def simulate_background_location(
     Gaussian with standard deviation ``scale`` (degrees), or, with
     ``grid=True``, uniformly within a grid cell of size ``bsla`` x ``bslo``.
 
-    Note: reseeds numpy's global random number generator.
-
     Parameters
     ----------
     latitudes, longitudes : pd.Series
@@ -537,7 +535,6 @@ def simulate_background_location(
     tuple of pd.Series
         ``(latitudes, longitudes)``.
     """
-    np.random.seed()
     assert np.max(background_probs) <= 1, "background_probs cannot exceed 1"
 
     keep_idxs = []
@@ -1480,17 +1477,17 @@ def simulate_catalog_continuation(
 
 
 def _simulate_catalogs(continuation_kwargs, sim_ids, forecast_start,
-                       forecast_end, min_magnitude, reseed=False):
+                       forecast_end, min_magnitude, seed=None):
     """Simulate one catalog continuation per id in ``sim_ids``.
 
     Keeps the events in the forecast window with magnitude at least
     ``min_magnitude``, adds ``catalog_id``, and concatenates the catalogs.
     Used by `ETASSimulation.simulate`, also in worker processes; with
-    ``reseed``, numpy's global random number generator is first reseeded
-    from the operating system, so that workers draw independent numbers.
+    ``seed``, numpy's global random number generator is first seeded, so
+    that workers draw independent and reproducible numbers.
     """
-    if reseed:
-        np.random.seed()
+    if seed is not None:
+        np.random.seed(seed)
     catalogs = []
     for sim_id in sim_ids:
         continuation = simulate_catalog_continuation(**continuation_kwargs)
@@ -1741,10 +1738,11 @@ class ETASSimulation:
             With columns latitude, longitude, magnitude, time, the
             ``info_cols`` and ``catalog_id`` (if ``n_simulations != 1``).
 
-        Note: reseeds numpy's global random number generator.
+        Seed numpy's global random number generator beforehand
+        (``np.random.seed``) for reproducible catalogs, also with
+        ``n_jobs > 1``.
         """
         start = dt.datetime.now()
-        np.random.seed()
         logger.debug("induced info: {}".format(self.induced))
 
         if m_threshold is None:
@@ -1788,11 +1786,13 @@ class ETASSimulation:
                     continuation_kwargs, chunk, **window)
             else:
                 blocks = np.array_split(chunk, min(len(chunk), n_workers))
+                seeds = np.random.randint(0, 2**31 - 1, size=len(blocks))
                 simulations = pd.concat(parallel(
                     delayed(_simulate_catalogs)(
-                        continuation_kwargs, list(block), reseed=True,
+                        continuation_kwargs, list(block), seed=int(seed),
                         **window)
-                    for block in blocks), ignore_index=False)
+                    for block, seed in zip(blocks, seeds)),
+                    ignore_index=False)
 
             sim_id = chunk[-1]
             if delta_m > 0:
