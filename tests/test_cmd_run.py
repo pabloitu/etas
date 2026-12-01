@@ -1,12 +1,15 @@
 """Tests for the floatCSEP entry point (etas.cmd.run)."""
 import json
 import shutil
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from etas.cmd.run import parse_args, read_args, read_catalog, run, to_csep
+import etas
+from etas.cmd.run import (default_args, parse_args, read_args, read_catalog,
+                          run, to_csep)
 from tests.conftest import INPUT
 
 THETA_0 = {"log10_mu": -5.8, "log10_k0": -2.6, "a": 1.8, "log10_c": -2.5,
@@ -111,3 +114,11 @@ def test_run_parallel_is_reproducible(model):
     a = pd.read_csv(run(model / "input" / "args.json", n_jobs=2))
     b = pd.read_csv(run(model / "input" / "args.json", n_jobs=2))
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_default_args(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert default_args().parent.parent == Path(etas.__file__).parents[1]
+    (tmp_path / "input").mkdir()
+    (tmp_path / "input" / "args.json").write_text("{}")
+    assert default_args() == Path("input/args.json")
