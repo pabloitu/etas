@@ -85,6 +85,19 @@ mkdocs serve
 - `tests/`: test suite (`pytest`; `pytest -m "not slow"` for the fast part)
 - `docs/`: documentation sources
 
+## CSEP and floatCSEP
+
+`etas-run [input/args.json]` runs one forecast as a floatCSEP model: it
+inverts the parameters on `input/catalog.csv` (CSEP format) up to
+`start_date`, simulates `n_sims` catalogs until `end_date`, and writes them
+in CSEP format to `forecasts/<prefix>_<start>_<end>.csv`. Paths in the
+arguments file (json, yaml or `key = value`) are relative to its folder.
+Optional keys: `seed` (reproducible, also with `n_jobs > 1`), `n_jobs`
+(default 1), `prefix` (default `etas`), `m_max`, `m_threshold`,
+`data_path` (stores the inversion results). See `input/args.json` for an
+example. The `Dockerfile` builds an image that floatCSEP runs with
+`input/` and `forecasts/` mounted in `/app`.
+
 ## Citing
 
 This code was written for:
