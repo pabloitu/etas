@@ -64,12 +64,13 @@ def read_args(path):
 def parse_args(path):
     """Arguments file to the configuration of the inversion and forecast.
 
-    Relative paths are taken from the folder of the arguments file. The
-    forecast goes to ``../forecasts`` from there, as floatCSEP expects.
+    ``fn_catalog`` is relative to the folder of the arguments file, other
+    paths to the working folder (the model folder). The forecast goes to
+    ``forecasts/`` in the working folder, as floatCSEP expects.
     """
     path = Path(path).resolve()
     cfg = read_args(path)
-    root = path.parent
+    root, cwd = path.parent, Path.cwd()
     start = datetime.fromisoformat(str(cfg["start_date"]))
     end = datetime.fromisoformat(str(cfg["end_date"]))
 
@@ -77,13 +78,14 @@ def parse_args(path):
     cfg["forecast_duration"] = (end - start).total_seconds() / 86400
     n = cfg.get("n_sims", cfg.get("n_simulations", 100))
     cfg["n_simulations"] = int(n)
-    for key in ("shape_coords", "fn_catalog", "data_path"):
+    bases = {"fn_catalog": root, "shape_coords": cwd, "data_path": cwd}
+    for key, base in bases.items():
         if isinstance(cfg.get(key), str):
-            cfg[key] = (root / cfg[key]).resolve().as_posix()
+            cfg[key] = (base / cfg[key]).resolve().as_posix()
 
     prefix = cfg.get("prefix", "etas")
     fn = f"{prefix}_{start.date().isoformat()}_{end.date().isoformat()}.csv"
-    cfg["forecast_path"] = (root.parent / "forecasts" / fn).as_posix()
+    cfg["forecast_path"] = (cwd / "forecasts" / fn).as_posix()
     return cfg
 
 
@@ -139,16 +141,6 @@ def run(config_path="input/args.json", **kwargs):
     return out
 
 
-def default_args():
-    """``input/args.json`` in the working folder, or else next to the
-    package, where floatCSEP writes it when running from a conda or venv
-    environment."""
-    local = Path("input/args.json")
-    if local.exists():
-        return local
-    return Path(__file__).resolve().parents[2] / "input" / "args.json"
-
-
 def main():
     p = argparse.ArgumentParser(description="ETAS forecast for floatCSEP")
     p.add_argument("config", nargs="?", default=None,
@@ -159,7 +151,7 @@ def main():
     level = getattr(logging, a.log_level.upper(), logging.INFO)
     set_up_logger(level=level)
     logging.getLogger("etas.simulation").setLevel(max(level, logging.WARNING))
-    run(a.config or a.config_path or default_args())
+    run(a.config or a.config_path or "input/args.json")
 
 
 if __name__ == "__main__":

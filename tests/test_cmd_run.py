@@ -7,9 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import etas
-from etas.cmd.run import (default_args, parse_args, read_args, read_catalog,
-                          run, to_csep)
+from etas.cmd.run import parse_args, read_args, read_catalog, run, to_csep
 from tests.conftest import INPUT
 
 THETA_0 = {"log10_mu": -5.8, "log10_k0": -2.6, "a": 1.8, "log10_c": -2.5,
@@ -29,7 +27,8 @@ def csep_catalog(path):
 
 
 @pytest.fixture
-def model(tmp_path):
+def model(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     (tmp_path / "input").mkdir()
     shutil.copy(INPUT / "california_shape.npy", tmp_path / "region.npy")
     csep_catalog(tmp_path / "input" / "catalog.csv")
@@ -37,7 +36,7 @@ def model(tmp_path):
         "start_date": "1986-01-01T00:00:00",
         "end_date": "1986-01-08T00:00:00",
         "fn_catalog": "catalog.csv",
-        "shape_coords": "../region.npy",
+        "shape_coords": "region.npy",
         "auxiliary_start": "1971-01-01 00:00:00",
         "timewindow_start": "1981-01-01 00:00:00",
         "theta_0": THETA_0,
@@ -116,9 +115,12 @@ def test_run_parallel_is_reproducible(model):
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_default_args(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    assert default_args().parent.parent == Path(etas.__file__).parents[1]
-    (tmp_path / "input").mkdir()
-    (tmp_path / "input" / "args.json").write_text("{}")
-    assert default_args() == Path("input/args.json")
+def test_parse_args_staged(model, tmp_path_factory):
+    staged = tmp_path_factory.mktemp("run") / "2020-01-01_2020-01-02" / "input" / "etas"
+    staged.mkdir(parents=True)
+    shutil.copy(model / "input" / "args.json", staged / "args.json")
+    cfg = parse_args(staged / "args.json")
+    assert cfg["fn_catalog"] == (staged / "catalog.csv").as_posix()
+    assert cfg["shape_coords"] == (model / "region.npy").as_posix()
+    assert cfg["forecast_path"] == (
+        model / "forecasts" / "etas_1986-01-01_1986-01-08.csv").as_posix()
