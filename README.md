@@ -93,7 +93,7 @@ inverts the parameters on `input/catalog.csv` (CSEP format) up to
 in CSEP format to `forecasts/<prefix>_<start>_<end>.csv`, from the folder
 it is run in. In the arguments file (json, yaml or `key = value`),
 `fn_catalog` is relative to the file's folder, and other paths to the folder
-it is run in.
+it is run in, with static files such as regions in `data/`.
 Optional keys: `seed` (reproducible, also with `n_jobs > 1`), `n_jobs`
 (default 1), `prefix` (default `etas`), `m_max`, `m_threshold`,
 `data_path` (stores the inversion results). See `input/args.json` for an
