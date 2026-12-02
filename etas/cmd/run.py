@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from etas import set_up_logger
 from etas.inversion import ETASParameterCalculation
@@ -44,7 +45,6 @@ def read_args(path):
     """Read a json, yaml or ``key = value`` arguments file."""
     path = Path(path)
     if path.suffix in (".yml", ".yaml"):
-        import yaml
         with open(path) as f:
             return yaml.safe_load(f) or {}
     if path.suffix == ".json":
@@ -61,15 +61,17 @@ def read_args(path):
     return cfg
 
 
-def parse_args(path):
+def parse_args(path, **kwargs):
     """Arguments file to the configuration of the inversion and forecast.
 
-    ``fn_catalog`` is relative to the folder of the arguments file, other
-    paths to the working folder (the model folder). The forecast goes to
-    ``forecasts/`` in the working folder, as floatCSEP expects.
+    ``kwargs`` override the keys of the file. ``fn_catalog`` is relative to
+    the folder of the arguments file, other paths to the working folder
+    (the model folder). The forecast goes to ``forecasts/`` in the working
+    folder, as floatCSEP expects.
     """
     path = Path(path).resolve()
     cfg = read_args(path)
+    cfg.update(kwargs)
     root, cwd = path.parent, Path.cwd()
     start = datetime.fromisoformat(str(cfg["start_date"]))
     end = datetime.fromisoformat(str(cfg["end_date"]))
@@ -104,9 +106,11 @@ def to_csep(df, offset=0):
 
 
 def run(config_path="input/args.json", **kwargs):
-    cfg = parse_args(config_path)
-    cfg.update(kwargs)
+    cfg = parse_args(config_path, **kwargs)
     log = logging.getLogger("etas")
+    seed = None if cfg.get("seed") is None else int(cfg["seed"])
+    if seed is not None:
+        np.random.seed(seed)
 
     if cfg.keys() & {"theta", "final_parameters"}:
         calc = ETASParameterCalculation.load_calculation(cfg)
@@ -119,8 +123,6 @@ def run(config_path="input/args.json", **kwargs):
         if cfg.get("data_path"):
             calc.store_results(cfg["data_path"] + "/")
 
-    if cfg.get("seed") is not None:
-        np.random.seed(int(cfg["seed"]))
     sim = ETASSimulation(calc, m_max=cfg.get("m_max"))
     sim.prepare()
 
@@ -133,7 +135,8 @@ def run(config_path="input/args.json", **kwargs):
                 forecast_n_days=cfg["forecast_duration"],
                 n_simulations=cfg["n_simulations"],
                 m_threshold=cfg.get("m_threshold"),
-                n_jobs=int(cfg.get("n_jobs", 1))):
+                n_jobs=int(cfg.get("n_jobs", 1)),
+                seed=seed):
             chunk = to_csep(chunk, offset)
             offset += len(chunk)
             chunk.to_csv(f, header=False, index=False)

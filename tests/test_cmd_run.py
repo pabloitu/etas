@@ -109,10 +109,19 @@ def test_run_writes_reproducible_forecast(model):
 
 
 @pytest.mark.slow
-def test_run_parallel_is_reproducible(model):
+def test_run_same_forecast_for_any_n_jobs(model):
     a = pd.read_csv(run(model / "input" / "args.json", n_jobs=2))
-    b = pd.read_csv(run(model / "input" / "args.json", n_jobs=2))
+    b = pd.read_csv(run(model / "input" / "args.json", n_jobs=1))
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_parse_args_kwargs_before_derived_keys(model):
+    cfg = parse_args(model / "input" / "args.json", prefix="x",
+                     end_date="1986-01-03T00:00:00", n_sims=5)
+    assert cfg["forecast_path"] == (
+        model / "forecasts" / "x_1986-01-01_1986-01-03.csv").as_posix()
+    assert cfg["forecast_duration"] == 2
+    assert cfg["n_simulations"] == 5
 
 
 def test_parse_args_staged(model, tmp_path_factory):
