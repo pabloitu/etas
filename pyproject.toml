@@ -39,6 +39,7 @@ dependencies = [
     "pandas",
     "pynverse",
     "pyproj",
+    "pyyaml",
     "scipy",
     "Shapely>=2.0",
     "tabulate",
@@ -51,7 +52,6 @@ plot = ["matplotlib>=3.7"]
 test = ["pytest", "flake8", "matplotlib>=3.7"]
 docs = ["mkdocs", "mkdocs-material", "mkdocstrings[python]"]
 hermes = ["hermes-model>=1.0", "seismostats>=1.0"]
-csep = ["pyyaml"]
 
 [project.scripts]
 etas-run = "etas.cmd.run:main"

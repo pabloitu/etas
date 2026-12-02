@@ -5,7 +5,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY etas ./etas
 COPY data ./data
 COPY input/args.json ./input/args.json
-RUN pip install --no-cache-dir ".[csep]" \
+RUN pip install --no-cache-dir . \
     && mkdir -p /app/forecasts /app/store \
     && chmod -R a+rwX /app
 
